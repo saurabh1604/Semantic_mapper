@@ -18,7 +18,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from config import config
 
 class AegisEngine:
-    def __init__(self, schema_file=None, cbo_file=None, logs_file=None, model="gpt-4o", csv_files=None, api_key=None):
+    def __init__(self, schema_file=None, cbo_file=None, logs_file=None, model="gpt-4o", csv_files=None, oci_config=None):
         self.schema_file = schema_file or config.schema_file
         self.cbo_file = cbo_file or config.cbo_file
         self.logs_file = logs_file or config.logs_file
@@ -34,10 +34,10 @@ class AegisEngine:
             self._load_from_json()
 
         self.llm = None
-        key_to_use = api_key or config.openai_api_key
-        if key_to_use and RealLLM:
+        config_to_use = oci_config or getattr(config, 'oci_config_profile', "~/.oci/config")
+        if config_to_use and RealLLM:
              try:
-                self.llm = RealLLM(key_to_use, model=self.model)
+                self.llm = RealLLM(config_to_use, model=self.model)
              except:
                 pass
 
