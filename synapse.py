@@ -22,7 +22,7 @@ try:
 except ImportError:
     class Config:
         def __init__(self):
-            self.openai_api_key = os.getenv("OPENAI_API_KEY", "")
+            self.oci_config_profile = os.getenv("OCI_CONFIG_PROFILE", "~/.oci/config")
             self.data_dir = "data"
             self.schema_file = "data/schema.json"
             self.cbo_file = "data/cbo_stats.json"
@@ -65,7 +65,7 @@ class MockLLM:
         return list(set(entities))
 
 class SynapseEngine:
-    def __init__(self, schema_file=None, cbo_file=None, logs_file=None, model="gpt-4o", csv_files=None, api_key=None):
+    def __init__(self, schema_file=None, cbo_file=None, logs_file=None, model="gpt-4o", csv_files=None, oci_config=None):
         self.schema_file = schema_file or config.schema_file
         self.cbo_file = cbo_file or config.cbo_file
         self.logs_file = logs_file or config.logs_file
@@ -82,12 +82,12 @@ class SynapseEngine:
         self.mock_llm = MockLLM(self.schema_file)
         self.real_llm = None
 
-        # Dependency Injection Logic for API Key
-        key_to_use = api_key or config.openai_api_key
+        # Dependency Injection Logic for OCI Config
+        config_to_use = oci_config or getattr(config, 'oci_config_profile', "~/.oci/config")
 
-        if key_to_use and RealLLM:
+        if config_to_use and RealLLM:
              try:
-                self.real_llm = RealLLM(key_to_use, model=self.model)
+                self.real_llm = RealLLM(config_to_use, model=self.model)
                 print(f"[INFO] SynapseEngine initialized in REAL MODE with model {self.model}")
              except Exception as e:
                 print(f"Error initializing RealLLM: {e}")
@@ -219,7 +219,7 @@ class SynapseEngine:
         agent_start = time.time()
         if self.real_llm:
             intent = self.real_llm.extract_intent(query)
-            source = f"Real OpenAI ({self.model})"
+            source = f"Real OCI ({self.model})"
         else:
             intent = self.mock_llm.extract_intent(query)
             source = "Mock Simulation"

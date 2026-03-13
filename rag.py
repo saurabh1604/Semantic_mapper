@@ -22,11 +22,11 @@ try:
 except ImportError:
     class Config:
         def __init__(self):
-            self.openai_api_key = os.getenv("OPENAI_API_KEY", "")
+            self.oci_config_profile = os.getenv("OCI_CONFIG_PROFILE", "~/.oci/config")
     config = Config()
 
 class RAGEngine:
-    def __init__(self, schema_file="data/schema.json", schema_dict=None, api_key=None):
+    def __init__(self, schema_file="data/schema.json", schema_dict=None, oci_config=None):
         if schema_dict:
             self.schema = schema_dict
         else:
@@ -41,10 +41,10 @@ class RAGEngine:
             self.embeddings[table] = text.lower()
 
         self.llm = None
-        key_to_use = api_key or config.openai_api_key
-        if key_to_use and RealLLM:
+        config_to_use = oci_config or getattr(config, 'oci_config_profile', "~/.oci/config")
+        if config_to_use and RealLLM:
              try:
-                self.llm = RealLLM(key_to_use)
+                self.llm = RealLLM(config_to_use)
              except Exception as e:
                 pass
 
